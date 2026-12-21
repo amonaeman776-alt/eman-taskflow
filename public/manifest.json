@@ -1,0 +1,12 @@
+{
+  "name": "Eman TaskFlow",
+  "short_name": "TaskFlow",
+  "description": "Full-stack task & sync app by Eman Atallah",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "dir": "ltr",
+  "lang": "en",
+  "icons": []
+}

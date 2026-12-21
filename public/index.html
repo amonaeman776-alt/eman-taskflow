@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Eman TaskFlow</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div>
+        <h1 class="app-title" data-i18n="appName">Eman TaskFlow</h1>
+        <p class="app-subtitle" id="header-date"></p>
+      </div>
+      <div class="status-pill" id="api-status">...</div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="app-main">
+      <!-- TAB 1: TODAY -->
+      <section class="tab-view active" id="view-today">
+        <div class="progress-card">
+          <div class="progress-info">
+            <span data-i18n="todayProgress">Today's Progress</span>
+            <strong id="today-percent">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="today-progress-bar"></div>
+          </div>
+          <p class="progress-caption" id="today-caption"></p>
+        </div>
+
+        <form class="add-card" id="task-form">
+          <input type="text" id="task-title" data-i18n-placeholder="taskPlaceholder" placeholder="What needs to be done?" required />
+          <div class="form-row">
+            <select id="task-category">
+              <option value="personal" data-i18n="catPersonal">Personal</option>
+              <option value="study" data-i18n="catStudy">Study</option>
+              <option value="work" data-i18n="catWork">Work</option>
+              <option value="projects" data-i18n="catProjects">Projects</option>
+            </select>
+            <select id="task-priority">
+              <option value="low" data-i18n="priorityLow">Low</option>
+              <option value="medium" selected data-i18n="priorityMedium">Medium</option>
+              <option value="high" data-i18n="priorityHigh">High</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <input type="date" id="task-due" />
+            <button type="submit" class="btn-primary" data-i18n="addBtn">Add Task</button>
+          </div>
+        </form>
+
+        <div class="section-head">
+          <h2 data-i18n="dueTodayTitle">Due Today & Overdue</h2>
+        </div>
+        <ul class="task-list" id="today-list"></ul>
+      </section>
+
+      <!-- TAB 2: ALL TASKS -->
+      <section class="tab-view" id="view-all">
+        <div class="search-bar">
+          <input type="search" id="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Search tasks..." />
+        </div>
+        <div class="filters-row">
+          <select id="filter-status">
+            <option value="all" data-i18n="filterAll">All</option>
+            <option value="active" data-i18n="filterActive">Active</option>
+            <option value="completed" data-i18n="filterCompleted">Completed</option>
+          </select>
+          <select id="filter-category">
+            <option value="all" data-i18n="allCategories">All Categories</option>
+            <option value="personal" data-i18n="catPersonal">Personal</option>
+            <option value="study" data-i18n="catStudy">Study</option>
+            <option value="work" data-i18n="catWork">Work</option>
+            <option value="projects" data-i18n="catProjects">Projects</option>
+          </select>
+        </div>
+        <ul class="task-list" id="all-list"></ul>
+      </section>
+
+      <!-- TAB 3: STATS -->
+      <section class="tab-view" id="view-stats">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span data-i18n="statTotal">Total</span>
+            <strong id="stat-total">0</strong>
+          </div>
+          <div class="stat-card">
+            <span data-i18n="statCompleted">Completed</span>
+            <strong id="stat-completed">0</strong>
+          </div>
+          <div class="stat-card">
+            <span data-i18n="statActive">Active</span>
+            <strong id="stat-active">0</strong>
+          </div>
+          <div class="stat-card">
+            <span data-i18n="statOverdue">Overdue</span>
+            <strong id="stat-overdue">0</strong>
+          </div>
+        </div>
+        <div class="progress-card">
+          <div class="progress-info">
+            <span data-i18n="overallRate">Completion Rate</span>
+            <strong id="overall-percent">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="overall-progress-bar"></div>
+          </div>
+        </div>
+        <div class="section-head">
+          <h2 data-i18n="byCategoryTitle">By Category</h2>
+        </div>
+        <div class="category-bars" id="category-bars"></div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section class="tab-view" id="view-settings">
+        <div class="settings-card">
+          <div class="setting-item">
+            <div>
+              <strong data-i18n="languageLabel">Language</strong>
+              <p data-i18n="languageDesc">Switch between Arabic (RTL) and English (LTR)</p>
+            </div>
+            <button type="button" class="btn-secondary" id="lang-toggle">العربية</button>
+          </div>
+          <div class="setting-item">
+            <div>
+              <strong data-i18n="syncLabel">Cloud Sync</strong>
+              <p data-i18n="syncDesc">Connected to MongoDB Atlas</p>
+            </div>
+            <button type="button" class="btn-secondary" id="refresh-btn" data-i18n="refreshBtn">Refresh</button>
+          </div>
+          <div class="setting-item">
+            <div>
+              <strong data-i18n="aboutLabel">About App</strong>
+              <p>Eman TaskFlow v2.0 — by Eman Atallah</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="bottom-nav">
+      <button type="button" class="nav-btn active" data-tab="today">
+        <span class="nav-icon">📅</span>
+        <span data-i18n="navToday">Today</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="all">
+        <span class="nav-icon">📋</span>
+        <span data-i18n="navTasks">Tasks</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="stats">
+        <span class="nav-icon">📊</span>
+        <span data-i18n="navStats">Stats</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <span class="nav-icon">⚙️</span>
+        <span data-i18n="navSettings">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
