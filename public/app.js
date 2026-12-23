@@ -237,7 +237,7 @@ async function toggleTask(task) {
 
   try {
     const res = await fetch(`${API_URL}/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
+      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ completed: !task.completed })
     });
