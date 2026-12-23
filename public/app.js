@@ -286,7 +286,8 @@ function getPriorityLabel(prio) {
 
 function createTaskElement(task) {
   const today = getTodayISO();
-  const isOverdue = !task.completed && task.dueDate && task.dueDate < today;
+  const dueShort = task.dueDate ? String(task.dueDate).slice(0, 10) : '';
+  const isOverdue = !task.completed && dueShort && dueShort < today;
 
   const li = document.createElement('li');
   li.className = `task-item${task.completed ? ' completed' : ''}`;
@@ -315,8 +316,7 @@ function createTaskElement(task) {
     meta.appendChild(prioBadge);
   }
 
-  if (task.dueDate) {
-    const dueShort = String(task.dueDate).slice(0, 10);
+  if (dueShort) {
     const dateBadge = document.createElement('span');
     dateBadge.className = `badge ${isOverdue ? 'overdue-tag' : 'date-tag'}`;
     dateBadge.textContent = isOverdue ? `${t('overdueTag')}: ${dueShort}` : dueShort;
@@ -361,7 +361,13 @@ function renderToday() {
   const list = document.getElementById('today-list');
   const today = getTodayISO();
 
-  const todayTasks = tasks.filter((tk) => tk.dueDate && tk.dueDate <= today);
+  const normalizeDue = (val) => (val ? String(val).slice(0, 10) : '');
+
+  const todayTasks = tasks.filter((tk) => {
+    const due = normalizeDue(tk.dueDate);
+    return !due || due <= today;
+  });
+
   const doneCount = todayTasks.filter((tk) => tk.completed).length;
   const pct = todayTasks.length === 0 ? 0 : Math.round((doneCount / todayTasks.length) * 100);
 
@@ -376,13 +382,16 @@ function renderToday() {
   if (!list) return;
   list.innerHTML = '';
 
-  const activeToday = tasks.filter((tk) => !tk.completed && (!tk.dueDate || tk.dueDate <= today));
-  if (activeToday.length === 0) {
+  const visibleToday = [...todayTasks].sort(
+    (a, b) => Number(Boolean(a.completed)) - Number(Boolean(b.completed))
+  );
+
+  if (visibleToday.length === 0) {
     list.innerHTML = `<li class="empty-state">${t('emptyToday')}</li>`;
     return;
   }
 
-  activeToday.forEach((tk) => list.appendChild(createTaskElement(tk)));
+  visibleToday.forEach((tk) => list.appendChild(createTaskElement(tk)));
 }
 
 function renderAllTasks() {
@@ -417,7 +426,10 @@ function renderStats() {
   const total = tasks.length;
   const completed = tasks.filter((tk) => tk.completed).length;
   const active = total - completed;
-  const overdue = tasks.filter((tk) => !tk.completed && tk.dueDate && tk.dueDate < today).length;
+  const overdue = tasks.filter((tk) => {
+    const due = tk.dueDate ? String(tk.dueDate).slice(0, 10) : '';
+    return !tk.completed && due && due < today;
+  }).length;
   const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
 
   const elTotal = document.getElementById('stat-total');
