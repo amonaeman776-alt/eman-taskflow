@@ -1,180 +1,184 @@
-const statusEl = document.getElementById('api-status');
-const headerDateEl = document.getElementById('header-date');
-const formEl = document.getElementById('task-form');
-const titleEl = document.getElementById('task-title');
-const categoryEl = document.getElementById('task-category');
-const priorityEl = document.getElementById('task-priority');
-const dueEl = document.getElementById('task-due');
-const todayListEl = document.getElementById('today-list');
-const allListEl = document.getElementById('all-list');
-const searchEl = document.getElementById('search-input');
-const filterStatusEl = document.getElementById('filter-status');
-const filterCategoryEl = document.getElementById('filter-category');
-const langBtn = document.getElementById('lang-toggle');
-const refreshBtn = document.getElementById('refresh-btn');
-
-const LANG_KEY = 'eman_taskflow_lang_v1';
 const API_URL = '/api/tasks';
 
-const I18N = {
+let tasks = [];
+let currentFilter = 'all';
+let currentLang = localStorage.getItem('taskflow_lang') || 'ar';
+
+const translations = {
+  ar: {
+    appTitle: 'Eman TaskFlow',
+    appSubtitle: 'تطبيق إدارة المهام — واجهة PWA سريعة ومتصلة بقاعدة البيانات',
+    installBtn: 'تثبيت التطبيق',
+    online: 'متصل',
+    offline: 'غير متصل',
+    addTitle: 'إضافة مهمة جديدة',
+    titlePlaceholder: 'اكتبي عنوان المهمة...',
+    catWork: 'عمل',
+    catStudy: 'دراسة',
+    catPersonal: 'شخصي',
+    prioLow: 'منخفضة',
+    prioMedium: 'متوسطة',
+    prioHigh: 'عالية',
+    addBtn: 'إضافة',
+    filterAll: 'الكل',
+    filterActive: 'قيد التنفيذ',
+    filterCompleted: 'مكتملة',
+    statTotal: 'الإجمالي',
+    statActive: 'المتبقية',
+    statCompleted: 'المكتملة',
+    statOverdue: 'متأخرة',
+    emptyTasks: 'لا توجد مهام مطابقة للفلتر الحالي.',
+    editPrompt: 'عدّلي عنوان المهمة:',
+    editTitle: 'تعديل المهمة',
+    toggleTitle: 'تغيير حالة الإنجاز',
+    deleteTitle: 'حذف المهمة',
+    duePrefix: 'الموعد:',
+    overdueTag: 'متأخرة',
+    errorLoad: 'تعذر تحميل المهام من الخادم.',
+    errorSave: 'تعذر حفظ المهمة.',
+    errorUpdate: 'تعذر تحديث المهمة.',
+    errorDelete: 'تعذر حذف المهمة.'
+  },
   en: {
-    appName: 'Eman TaskFlow',
+    appTitle: 'Eman TaskFlow',
+    appSubtitle: 'Task Manager — Mobile-first PWA connected to MongoDB Atlas',
+    installBtn: 'Install App',
     online: 'Online',
     offline: 'Offline',
-    todayProgress: "Today's Progress",
-    taskPlaceholder: 'What needs to be done?',
-    searchPlaceholder: 'Search tasks...',
-    addBtn: 'Add Task',
-    dueTodayTitle: 'Due Today & Overdue',
-    emptyToday: 'Nothing due today! Enjoy your day.',
-    emptyAll: 'No tasks match your filter.',
-    catPersonal: 'Personal',
-    catStudy: 'Study',
+    addTitle: 'Add New Task',
+    titlePlaceholder: 'Enter task title...',
     catWork: 'Work',
-    catProjects: 'Projects',
-    allCategories: 'All Categories',
-    priorityLow: 'Low',
-    priorityMedium: 'Medium',
-    priorityHigh: 'High',
+    catStudy: 'Study',
+    catPersonal: 'Personal',
+    prioLow: 'Low',
+    prioMedium: 'Medium',
+    prioHigh: 'High',
+    addBtn: 'Add',
     filterAll: 'All',
     filterActive: 'Active',
     filterCompleted: 'Completed',
-    overdue: 'Overdue',
     statTotal: 'Total',
-    statCompleted: 'Completed',
     statActive: 'Active',
+    statCompleted: 'Completed',
     statOverdue: 'Overdue',
-    overallRate: 'Completion Rate',
-    byCategoryTitle: 'By Category',
-    languageLabel: 'Language',
-    languageDesc: 'Switch between Arabic (RTL) and English (LTR)',
-    syncLabel: 'Cloud Sync',
-    syncDesc: 'Connected to MongoDB Atlas',
-    refreshBtn: 'Refresh',
-    aboutLabel: 'About App',
-    navToday: 'Today',
-    navTasks: 'Tasks',
-    navStats: 'Stats',
-    navSettings: 'Settings',
-    toggleBtn: 'العربية',
-    caption: (done, total) => `${done} of ${total} tasks completed`
-  },
-  ar: {
-    appName: 'Eman TaskFlow',
-    online: 'متصل',
-    offline: 'غير متصل',
-    todayProgress: 'إنجاز اليوم',
-    taskPlaceholder: 'شو المهمة اللي بدك تعمليها؟',
-    searchPlaceholder: 'ابحثي في المهام...',
-    addBtn: 'إضافة',
-    dueTodayTitle: 'مهام اليوم والمتأخرة',
-    emptyToday: 'ما في مهام لليوم، يعطيكِ العافية!',
-    emptyAll: 'لا توجد مهام مطابقة للبحث.',
-    catPersonal: 'شخصي',
-    catStudy: 'دراسة',
-    catWork: 'شغل',
-    catProjects: 'مشاريع',
-    allCategories: 'كل التصنيفات',
-    priorityLow: 'منخفضة',
-    priorityMedium: 'متوسطة',
-    priorityHigh: 'عالية',
-    filterAll: 'الكل',
-    filterActive: 'النشطة',
-    filterCompleted: 'المكتملة',
-    overdue: 'متأخرة',
-    statTotal: 'الإجمالي',
-    statCompleted: 'المكتملة',
-    statActive: 'النشطة',
-    statOverdue: 'المتأخرة',
-    overallRate: 'نسبة الإنجاز',
-    byCategoryTitle: 'حسب التصنيف',
-    languageLabel: 'اللغة',
-    languageDesc: 'التبديل بين العربية (RTL) والإنجليزية (LTR)',
-    syncLabel: 'المزامنة السحابية',
-    syncDesc: 'متصل بـ MongoDB Atlas',
-    refreshBtn: 'تحديث',
-    aboutLabel: 'عن التطبيق',
-    navToday: 'اليوم',
-    navTasks: 'المهام',
-    navStats: 'الإحصائيات',
-    navSettings: 'الإعدادات',
-    toggleBtn: 'English',
-    caption: (done, total) => `أنجزتِ ${done} من ${total} مهام`
+    emptyTasks: 'No tasks match the current filter.',
+    editPrompt: 'Edit task title:',
+    editTitle: 'Edit task',
+    toggleTitle: 'Toggle completion',
+    deleteTitle: 'Delete task',
+    duePrefix: 'Due:',
+    overdueTag: 'Overdue',
+    errorLoad: 'Failed to load tasks from the server.',
+    errorSave: 'Failed to save task.',
+    errorUpdate: 'Failed to update task.',
+    errorDelete: 'Failed to delete task.'
   }
 };
 
-let currentLang = localStorage.getItem(LANG_KEY) === 'ar' ? 'ar' : 'en';
-let tasks = [];
-let isOnline = false;
+// DOM Elements
+const taskForm = document.getElementById('taskForm');
+const taskTitleInput = document.getElementById('taskTitle');
+const taskCategorySelect = document.getElementById('taskCategory');
+const taskPrioritySelect = document.getElementById('taskPriority');
+const taskDueDateInput = document.getElementById('taskDueDate');
+const taskListEl = document.getElementById('taskList');
+const emptyStateEl = document.getElementById('emptyState');
+const filterBtns = document.querySelectorAll('.filter-btn');
+const langToggleBtn = document.getElementById('langToggle');
+const statusBadgeEl = document.getElementById('statusBadge');
+const installBtn = document.getElementById('installBtn');
 
-const t = () => I18N[currentLang];
+let deferredPrompt = null;
 
-function getTodayStr() {
-  return new Date().toISOString().split('T')[0];
+function t(key) {
+  return translations[currentLang]?.[key] || translations.en[key] || key;
 }
 
-function getDateOnly(dateValue) {
-  if (!dateValue) return null;
-  return new Date(dateValue).toISOString().split('T')[0];
-}
-
-function isOverdue(task) {
-  if (task.completed || !task.dueDate) return false;
-  return getDateOnly(task.dueDate) < getTodayStr();
-}
-
-function applyLanguage(lang) {
-  currentLang = lang === 'ar' ? 'ar' : 'en';
-  localStorage.setItem(LANG_KEY, currentLang);
-  document.documentElement.lang = currentLang;
-  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
-  langBtn.textContent = t().toggleBtn;
-
-  headerDateEl.textContent = new Date().toLocaleDateString(
-    currentLang === 'ar' ? 'ar-EG' : 'en-US',
-    { weekday: 'long', month: 'short', day: 'numeric' }
-  );
+function applyLanguage() {
+  const isAr = currentLang === 'ar';
+  document.documentElement.lang = isAr ? 'ar' : 'en';
+  document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+  localStorage.setItem('taskflow_lang', currentLang);
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
-    if (t()[key]) el.textContent = t()[key];
+    el.textContent = t(key);
   });
 
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
     const key = el.getAttribute('data-i18n-placeholder');
-    if (t()[key]) el.placeholder = t()[key];
+    el.placeholder = t(key);
   });
 
-  statusEl.textContent = isOnline ? t().online : t().offline;
-  statusEl.classList.toggle('online', isOnline);
+  langToggleBtn.textContent = isAr ? 'EN' : 'AR';
+  updateOnlineStatus();
   renderAll();
 }
 
-function catLabel(cat) {
-  const map = {
-    personal: t().catPersonal,
-    study: t().catStudy,
-    work: t().catWork,
-    projects: t().catProjects
-  };
-  return map[cat] || cat;
+function updateOnlineStatus() {
+  const online = navigator.onLine;
+  statusBadgeEl.textContent = online ? t('online') : t('offline');
+  statusBadgeEl.classList.toggle('online', online);
+  statusBadgeEl.classList.toggle('offline', !online);
 }
 
-function prioLabel(prio) {
+function isOverdue(task) {
+  if (task.completed || !task.dueDate) return false;
+  const due = new Date(task.dueDate);
+  if (Number.isNaN(due.getTime())) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  due.setHours(0, 0, 0, 0);
+  return due < today;
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString(currentLang === 'ar' ? 'ar-EG' : 'en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric'
+  });
+}
+
+function categoryLabel(category) {
   const map = {
-    low: t().priorityLow,
-    medium: t().priorityMedium,
-    high: t().priorityHigh
+    work: t('catWork'),
+    study: t('catStudy'),
+    personal: t('catPersonal')
   };
-  return map[prio] || prio;
+  return map[category] || category || t('catPersonal');
+}
+
+function priorityLabel(priority) {
+  const map = {
+    low: t('prioLow'),
+    medium: t('prioMedium'),
+    high: t('prioHigh')
+  };
+  return map[priority] || priority || t('prioMedium');
+}
+
+function updateStats() {
+  const total = tasks.length;
+  const completed = tasks.filter((item) => item.completed).length;
+  const overdue = tasks.filter((item) => isOverdue(item)).length;
+  const active = total - completed;
+
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statActive').textContent = active;
+  document.getElementById('statCompleted').textContent = completed;
+  document.getElementById('statOverdue').textContent = overdue;
 }
 
 function createTaskElement(task) {
   const li = document.createElement('li');
-  li.className = `task-item ${task.completed ? 'done' : ''}`;
+  li.className = `task-item${task.completed ? ' completed' : ''}${isOverdue(task) ? ' overdue' : ''}`;
 
-  const body = document.createElement('div');
-  body.className = 'task-body';
+  const content = document.createElement('div');
+  content.className = 'task-content';
 
   const title = document.createElement('div');
   title.className = 'task-title';
@@ -184,216 +188,234 @@ function createTaskElement(task) {
   meta.className = 'task-meta';
 
   const catBadge = document.createElement('span');
-  catBadge.className = `badge cat-${task.category || 'personal'}`;
-  catBadge.textContent = catLabel(task.category || 'personal');
-  meta.appendChild(catBadge);
+  catBadge.className = 'badge category';
+  catBadge.textContent = categoryLabel(task.category);
 
   const prioBadge = document.createElement('span');
-  prioBadge.className = `badge prio-${task.priority || 'medium'}`;
-  prioBadge.textContent = prioLabel(task.priority || 'medium');
-  meta.appendChild(prioBadge);
+  prioBadge.className = `badge priority-${task.priority || 'medium'}`;
+  prioBadge.textContent = priorityLabel(task.priority);
+
+  meta.append(catBadge, prioBadge);
 
   if (task.dueDate) {
-    const dateBadge = document.createElement('span');
-    dateBadge.className = `badge ${isOverdue(task) ? 'overdue' : ''}`;
-    dateBadge.textContent = isOverdue(task)
-      ? `${t().overdue}: ${getDateOnly(task.dueDate)}`
-      : getDateOnly(task.dueDate);
-    meta.appendChild(dateBadge);
+    const dueBadge = document.createElement('span');
+    dueBadge.className = 'badge due';
+    dueBadge.textContent = `${t('duePrefix')} ${formatDate(task.dueDate)}`;
+    meta.appendChild(dueBadge);
   }
 
-  body.append(title, meta);
+  if (isOverdue(task)) {
+    const overdueBadge = document.createElement('span');
+    overdueBadge.className = 'badge overdue-tag';
+    overdueBadge.textContent = t('overdueTag');
+    meta.appendChild(overdueBadge);
+  }
+
+  content.append(title, meta);
 
   const actions = document.createElement('div');
   actions.className = 'task-actions';
 
+  const editBtn = document.createElement('button');
+  editBtn.type = 'button';
+  editBtn.className = 'icon-btn';
+  editBtn.textContent = '✎';
+  editBtn.title = t('editTitle');
+  editBtn.setAttribute('aria-label', t('editTitle'));
+  editBtn.addEventListener('click', () => editTask(task));
+
   const toggleBtn = document.createElement('button');
   toggleBtn.type = 'button';
   toggleBtn.className = 'icon-btn';
-  toggleBtn.textContent = task.completed ? '↩' : '✓';
-  toggleBtn.addEventListener('click', () => toggleTask(task._id));
+  toggleBtn.textContent = task.completed ? '↺' : '✓';
+  toggleBtn.title = t('toggleTitle');
+  toggleBtn.setAttribute('aria-label', t('toggleTitle'));
+  toggleBtn.addEventListener('click', () => toggleTask(task));
 
   const delBtn = document.createElement('button');
   delBtn.type = 'button';
-  delBtn.className = 'icon-btn del';
+  delBtn.className = 'icon-btn danger';
   delBtn.textContent = '🗑';
+  delBtn.title = t('deleteTitle');
+  delBtn.setAttribute('aria-label', t('deleteTitle'));
   delBtn.addEventListener('click', () => deleteTask(task._id));
 
-  actions.append(toggleBtn, delBtn);
-  li.append(body, actions);
+  actions.append(editBtn, toggleBtn, delBtn);
+  li.append(content, actions);
   return li;
 }
 
-function renderList(el, items, emptyText) {
-  el.innerHTML = '';
-  if (!items.length) {
-    const empty = document.createElement('li');
-    empty.className = 'empty-state';
-    empty.textContent = emptyText;
-    el.appendChild(empty);
+function renderTasks() {
+  const filtered = tasks.filter((task) => {
+    if (currentFilter === 'active') return !task.completed;
+    if (currentFilter === 'completed') return task.completed;
+    return true;
+  });
+
+  taskListEl.innerHTML = '';
+
+  if (filtered.length === 0) {
+    emptyStateEl.hidden = false;
     return;
   }
-  items.forEach((task) => el.appendChild(createTaskElement(task)));
+
+  emptyStateEl.hidden = true;
+  filtered.forEach((task) => {
+    taskListEl.appendChild(createTaskElement(task));
+  });
 }
 
 function renderAll() {
-  const today = getTodayStr();
-  const todayItems = tasks.filter((item) => {
-    const d = getDateOnly(item.dueDate);
-    return !d || d <= today;
-  });
-
-  const doneToday = todayItems.filter((item) => item.completed).length;
-  const pctToday = todayItems.length ? Math.round((doneToday / todayItems.length) * 100) : 0;
-  document.getElementById('today-percent').textContent = `${pctToday}%`;
-  document.getElementById('today-progress-bar').style.width = `${pctToday}%`;
-  document.getElementById('today-caption').textContent = t().caption(doneToday, todayItems.length);
-  renderList(todayListEl, todayItems, t().emptyToday);
-
-  const q = searchEl.value.trim().toLowerCase();
-  const statusF = filterStatusEl.value;
-  const catF = filterCategoryEl.value;
-  const filtered = tasks.filter((item) => {
-    if (statusF === 'active' && item.completed) return false;
-    if (statusF === 'completed' && !item.completed) return false;
-    if (catF !== 'all' && (item.category || 'personal') !== catF) return false;
-    if (q && !item.title.toLowerCase().includes(q)) return false;
-    return true;
-  });
-  renderList(allListEl, filtered, t().emptyAll);
-
-  const total = tasks.length;
-  const completed = tasks.filter((item) => item.completed).length;
-  const active = total - completed;
-  const overdue = tasks.filter(isOverdue).length;
-  const overallPct = total ? Math.round((completed / total) * 100) : 0;
-
-  document.getElementById('stat-total').textContent = total;
-  document.getElementById('stat-completed').textContent = completed;
-  document.getElementById('stat-active').textContent = active;
-  document.getElementById('stat-overdue').textContent = overdue;
-  document.getElementById('overall-percent').textContent = `${overallPct}%`;
-  document.getElementById('overall-progress-bar').style.width = `${overallPct}%`;
-
-  const catBars = document.getElementById('category-bars');
-  catBars.innerHTML = '';
-  ['personal', 'study', 'work', 'projects'].forEach((cat) => {
-    const catItems = tasks.filter((item) => (item.category || 'personal') === cat);
-    const catDone = catItems.filter((item) => item.completed).length;
-    const catPct = catItems.length ? Math.round((catDone / catItems.length) * 100) : 0;
-
-    const wrap = document.createElement('div');
-    wrap.className = 'cat-bar-item';
-    wrap.innerHTML = `
-      <div class="cat-bar-head">
-        <span>${catLabel(cat)}</span>
-        <strong>${catDone}/${catItems.length} (${catPct}%)</strong>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" style="width:${catPct}%"></div>
-      </div>
-    `;
-    catBars.appendChild(wrap);
-  });
-}
-
-async function checkHealth() {
-  try {
-    const res = await fetch('/api/health');
-    isOnline = res.ok;
-  } catch {
-    isOnline = false;
-  }
-  statusEl.textContent = isOnline ? t().online : t().offline;
-  statusEl.classList.toggle('online', isOnline);
+  updateStats();
+  renderTasks();
 }
 
 async function fetchTasks() {
   try {
-    const res = await fetch(API_URL);
-    if (!res.ok) throw new Error('Load failed');
+    const res = await fetch(API_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch');
     tasks = await res.json();
     renderAll();
   } catch (err) {
     console.error(err);
+    alert(t('errorLoad'));
   }
 }
 
-formEl.addEventListener('submit', async (e) => {
+async function addTask(e) {
   e.preventDefault();
-  const title = titleEl.value.trim();
+  const title = taskTitleInput.value.trim();
   if (!title) return;
 
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      title,
-      category: categoryEl.value,
-      priority: priorityEl.value,
-      dueDate: dueEl.value || null
-    })
-  });
+  const payload = {
+    title,
+    category: taskCategorySelect.value,
+    priority: taskPrioritySelect.value,
+    dueDate: taskDueDateInput.value || null
+  };
 
-  if (res.ok) {
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Failed to add');
     const created = await res.json();
     tasks.unshift(created);
-    titleEl.value = '';
-    dueEl.value = getTodayStr();
+    taskForm.reset();
     renderAll();
+  } catch (err) {
+    console.error(err);
+    alert(t('errorSave'));
   }
-});
+}
 
-async function toggleTask(id) {
-  const res = await fetch(`${API_URL}/${id}/toggle`, { method: 'PATCH' });
-  if (res.ok) {
+async function editTask(task) {
+  const newTitle = prompt(t('editPrompt'), task.title);
+  if (newTitle === null) return;
+  const trimmed = newTitle.trim();
+  if (!trimmed || trimmed === task.title) return;
+
+  try {
+    const res = await fetch(`${API_URL}/${task._id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: trimmed,
+        category: task.category,
+        priority: task.priority,
+        dueDate: task.dueDate || null
+      })
+    });
+    if (!res.ok) throw new Error('Failed to update');
     const updated = await res.json();
-    tasks = tasks.map((item) => (item._id === id ? updated : item));
+    tasks = tasks.map((item) => (item._id === task._id ? updated : item));
     renderAll();
+  } catch (err) {
+    console.error(err);
+    alert(t('errorUpdate'));
+  }
+}
+
+async function toggleTask(task) {
+  try {
+    const res = await fetch(`${API_URL}/${task._id}/toggle`, {
+      method: 'PATCH'
+    });
+    if (!res.ok) throw new Error('Failed to toggle');
+    const updated = await res.json();
+    tasks = tasks.map((item) => (item._id === task._id ? updated : item));
+    renderAll();
+  } catch (err) {
+    console.error(err);
+    alert(t('errorUpdate'));
   }
 }
 
 async function deleteTask(id) {
-  const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
-  if (res.ok) {
+  try {
+    const res = await fetch(`${API_URL}/${id}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) throw new Error('Failed to delete');
     tasks = tasks.filter((item) => item._id !== id);
     renderAll();
+  } catch (err) {
+    console.error(err);
+    alert(t('errorDelete'));
   }
 }
 
-document.querySelectorAll('.nav-btn').forEach((btn) => {
+// Events
+taskForm.addEventListener('submit', addTask);
+
+filterBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
-    const tab = btn.getAttribute('data-tab');
-    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.tab-view').forEach((v) => v.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(`view-${tab}`).classList.add('active');
+    currentFilter = btn.dataset.filter;
+    filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    renderTasks();
   });
 });
 
-searchEl.addEventListener('input', renderAll);
-filterStatusEl.addEventListener('change', renderAll);
-filterCategoryEl.addEventListener('change', renderAll);
-langBtn.addEventListener('click', () => applyLanguage(currentLang === 'en' ? 'ar' : 'en'));
-refreshBtn.addEventListener('click', () => {
-  checkHealth();
-  fetchTasks();
+langToggleBtn.addEventListener('click', () => {
+  currentLang = currentLang === 'ar' ? 'en' : 'ar';
+  applyLanguage();
 });
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-    if (isLocal) {
-      navigator.serviceWorker.getRegistrations().then((regs) => {
-        regs.forEach((r) => r.unregister());
-      });
-      return;
-    }
-    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+
+// PWA Install Prompt (Chrome / Edge / Android)
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (installBtn) installBtn.hidden = false;
+});
+
+if (installBtn) {
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.hidden = true;
   });
 }
 
-dueEl.value = getTodayStr();
-applyLanguage(currentLang);
-checkHealth();
+// Service Worker registration
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const isLocalhost =
+      location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (location.protocol === 'https:' || isLocalhost) {
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .catch((err) => console.error('SW registration failed:', err));
+    }
+  });
+}
+
+// Init
+applyLanguage();
 fetchTasks();
