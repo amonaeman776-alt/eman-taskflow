@@ -29,17 +29,18 @@ router.post('/', async (req, res) => {
   }
 });
 
-// 3. تعديل مهمة موجودة (العنوان، التصنيف، الأولوية، التاريخ)
+// 3. تعديل مهمة موجودة (العنوان، التصنيف، الأولوية، التاريخ، وحالة الإنجاز)
 router.put('/:id', async (req, res) => {
   try {
-    const { title, category, priority, dueDate } = req.body;
+    const { title, category, priority, dueDate, completed } = req.body;
     const updated = await Task.findByIdAndUpdate(
       req.params.id,
       {
         ...(title !== undefined && { title: title.trim() }),
         ...(category !== undefined && { category }),
         ...(priority !== undefined && { priority }),
-        ...(dueDate !== undefined && { dueDate: dueDate || null })
+        ...(dueDate !== undefined && { dueDate: dueDate || null }),
+        ...(typeof completed === 'boolean' && { completed })
       },
       { new: true, runValidators: true }
     );
