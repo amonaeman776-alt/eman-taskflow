@@ -1,0 +1,9 @@
+{
+  "appId": "com.eman.taskflow",
+  "appName": "Eman TaskFlow",
+  "webDir": "public",
+  "server": {
+    "url": "https://eman-taskflow.onrender.com",
+    "cleartext": false
+  }
+}
