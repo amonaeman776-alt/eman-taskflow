@@ -316,9 +316,10 @@ function createTaskElement(task) {
   }
 
   if (task.dueDate) {
+    const dueShort = String(task.dueDate).slice(0, 10);
     const dateBadge = document.createElement('span');
     dateBadge.className = `badge ${isOverdue ? 'overdue-tag' : 'date-tag'}`;
-    dateBadge.textContent = isOverdue ? `${t('overdueTag')}: ${task.dueDate}` : task.dueDate;
+    dateBadge.textContent = isOverdue ? `${t('overdueTag')}: ${dueShort}` : dueShort;
     meta.appendChild(dateBadge);
   }
 
